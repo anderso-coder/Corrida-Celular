@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>🧬 Corrida Celular - Online Real-Time</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Teko:wght@400;600&family=Nunito:wght@400;700;900&display=swap');
+
+:root {
+ --bg: #0b1320;
+ --panel: #132238;
+ --border: #2a4165;
+ --text: #e2e8f0;
+ --blue: #0ea5e9;
+ --blue-glow: #0ea5e988;
+ --purple: #8b5cf6;
+ --purple-glow: #8b5cf688;
+ --yellow: #eab308;
+ --yellow-glow: #eab30888;
+ --orange: #f97316;
+ --orange-glow: #f9731688;
+ --green: #22c55e;
+ --green-glow: #22c55e88;
+ --red: #ef4444;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+body {
+ margin: 0; 
+ background-color: var(--bg);
+ background-image: 
+  radial-gradient(circle at 15% 15%, #1e3a8a33 0%, transparent 40%),
+  radial-gradient(circle at 85% 85%, #4c1d9533 0%, transparent 40%);
+ color: var(--text);
+ font-family: 'Nunito', sans-serif;
+ display: flex;
+ justify-content: center;
+ min-height: 100vh;
+ overflow: hidden;
+}
+
+#app {
+ width: 100%;
+ max-width: 480px;
+ height: 100dvh;
+ display: flex;
+ flex-direction: column;
+ position: relative;
+ background: linear-gradient(180deg, #0f1929 0%, #070d16 100%);
+ box-shadow: 0 0 50px #000;
+}
+
+.hud {
+ display: grid;
+ grid-template-columns: 1fr 1fr 1.2fr;
+ gap: 8px;
+ padding: 12px;
+ background: #00000044;
+ backdrop-filter: blur(10px);
+ border-bottom: 1px solid var(--border);
+ z-index: 10;
+}
+
+.hud-box {
+ background: var(--panel);
+ border: 1px solid var(--border);
+ border-radius: 12px;
+ padding: 8px;
+ display: flex;
+ flex-direction: column;
+ justify-content: center;
+ align-items: center;
+ text-align: center;
+ box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+}
+
+.hud-title {
+ font-family: 'Teko', sans-serif;
+ font-size: 14px;
+ color: #94a3b8;
+ letter-spacing: 1px;
+ margin-bottom: 2px;
+ line-height: 1;
+}
+
+.player-info { flex-direction: row; gap: 8px; justify-content: flex-start; text-align: left; }
+.avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; font-weight: 900; border: 2px solid #fff; box-shadow: 0 0 10px var(--blue-glow); }
+.p-name { font-weight: 900; font-size: 13px; color: var(--blue); }
+.p-phase { font-size: 10px; color: #fff; background: #2563eb; padding: 2px 6px; border-radius: 4px; display: inline-block; }
+
+.progress-text { font-family: 'Teko', sans-serif; font-size: 28px; font-weight: 600; line-height: 1; }
+
+.dice-area { cursor: pointer; transition: 0.2s; position: relative; }
+.dice-area:active { transform: scale(0.95); }
+.dice-icon { font-size: 26px; filter: drop-shadow(0 0 8px #fff5); }
+.dice-result-text { font-size: 11px; margin-top: 4px; color: #94a3b8; font-weight: 700; }
+.dice-area.disabled { opacity: 0.5; pointer-events: none; }
+
+.board-container {
+ flex: 1;
+ position: relative;
+ overflow: hidden;
+ display: flex;
+ justify-content: center;
+ align-items: center;
+ padding: 10px;
+}
+
+.nucleus {
+ position: absolute;
+ width: 45%;
+ aspect-ratio: 1;
+ border-radius: 50%;
+ background: radial-gradient(circle at 30% 30%, #a855f7, #3b0764);
+ box-shadow: 0 0 40px #a855f766, inset 0 0 20px #000, inset 0 0 50px #c084fc88;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ z-index: 5;
+ border: 3px solid #6b21a8;
+ animation: pulse 4s infinite alternate;
+}
+.nucleus-title {
+ position: absolute;
+ top: -20px;
+ font-family: 'Teko', sans-serif;
+ font-size: 16px;
+ letter-spacing: 2px;
+ color: #cbd5e1;
+ text-shadow: 0 2px 4px #000;
+}
+.dna { font-size: 50px; filter: drop-shadow(0 0 10px #e879f9); animation: float 3s ease-in-out infinite; }
+
+.ring {
+ position: absolute;
+ border-radius: 16px;
+ border: 2px dashed #334155;
+ width: 77%; height: 77%;
+ z-index: 1;
+}
+.ring.outer { 
+ width: 95%; height: 95%; 
+ border: 3px solid #1e293b; 
+ box-shadow: inset 0 0 30px #000; 
+ background: #0f172a66; 
+ border-radius: 28px;
+}
+
+.tile {
+ position: absolute;
+ width: 10.5%;
+ min-width: 34px;
+ aspect-ratio: 0.85; 
+ border-radius: 6px;
+ display: flex;
+ flex-direction: column;
+ align-items: center;
+ justify-content: center;
+ text-align: center;
+ font-size: 8px;
+ font-weight: 800;
+ color: #fff;
+ box-shadow: 0 4px 10px rgba(0,0,0,0.5), inset 0 1px rgba(255,255,255,0.3);
+ border: 1.5px solid rgba(255,255,255,0.2);
+ z-index: 10;
+ transition: transform 0.3s;
+ transform: translate(-50%, -50%);
+ line-height: 1.05;
+ padding: 2px;
+}
+.tile .num { font-family: 'Teko', sans-serif; font-size: 14px; font-weight: 600; opacity: 0.9; line-height: 1; margin-bottom: 1px; }
+.tile .icon { font-size: 10px; margin-bottom: 2px; }
+.tile .subtitle { font-size: 6px; opacity: 0.7; font-weight: 400; }
+
+.tile.blue { background: linear-gradient(145deg, #38bdf8, #0284c7); box-shadow: 0 0 10px var(--blue-glow); }
+.tile.purple { background: linear-gradient(145deg, #a855f7, #6d28d9); box-shadow: 0 0 10px var(--purple-glow); }
+.tile.yellow { background: linear-gradient(145deg, #fde047, #ca8a04); color: #451a03; box-shadow: 0 0 10px var(--yellow-glow); border-color: #fef08a; }
+.tile.orange { background: linear-gradient(145deg, #fdba74, #ea580c); box-shadow: 0 0 10px var(--orange-glow); }
+.tile.green { background: linear-gradient(145deg, #4ade80, #16a34a); box-shadow: 0 0 10px var(--green-glow); }
+
+.token {
+ position: absolute;
+ width: 20px; height: 20px;
+ border-radius: 50%;
+ border: 2px solid #fff;
+ display: grid; place-items: center;
+ font-size: 10px; font-weight: 900; color: #fff;
+ z-index: 20;
+ transform: translate(-50%, -100%);
+ transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+ box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+}
+.token.active { animation: bounce 0.6s infinite alternate; box-shadow: 0 0 15px #fff; z-index: 21; }
+
+.ranking-area {
+ height: 160px;
+ background: #00000066;
+ border-top: 1px solid var(--border);
+ display: grid;
+ grid-template-columns: 1fr 1fr;
+ gap: 8px;
+ padding: 10px 12px;
+ align-content: start;
+ z-index: 10;
+ overflow-y: auto;
+}
+.rank-card {
+ background: var(--panel);
+ border: 1px solid var(--border);
+ border-radius: 8px;
+ padding: 6px 8px;
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ box-shadow: 0 4px 8px rgba(0,0,0,0.3);
+}
+.rank-color {
+ width: 14px; height: 14px;
+ border-radius: 50%;
+ border: 2px solid #fff;
+ flex-shrink: 0;
+}
+.rank-info {
+ flex: 1;
+ display: flex;
+ flex-direction: column;
+ overflow: hidden;
+}
+.rank-name {
+ font-weight: 900; font-size: 11px;
+ white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+ line-height: 1.2;
+}
+.rank-stats {
+ display: flex; gap: 8px; font-size: 11px;
+ font-weight: 800; margin-top: 1px;
+}
+.stat-ok { color: var(--green); }
+.stat-err { color: var(--red); }
+
+.overlay {
+ position: fixed; inset: 0;
+ background: rgba(2, 6, 23, 0.95);
+ backdrop-filter: blur(10px);
+ z-index: 100;
+ display: flex; justify-content: center; align-items: center;
+ padding: 20px;
+}
+.modal-card {
+ background: var(--panel);
+ border: 1px solid var(--border);
+ border-radius: 20px;
+ width: 100%; max-width: 360px;
+ padding: 25px; text-align: center;
+ box-shadow: 0 20px 50px rgba(0,0,0,0.8), inset 0 1px rgba(255,255,255,0.1);
+ max-height: 90vh; overflow-y: auto;
+}
+.modal-card h2 { margin: 0 0 15px; font-family: 'Teko', sans-serif; font-size: 32px; letter-spacing: 1px; }
+.modal-card p { color: #cbd5e1; margin-bottom: 20px; font-size: 14px; line-height: 1.4; text-align: left; }
+.m-icon { font-size: 40px; margin-bottom: 10px; filter: drop-shadow(0 4px 8px #000); }
+
+input, select {
+ width: 100%; padding: 12px; margin-bottom: 10px;
+ border-radius: 10px; border: 1px solid var(--border);
+ background: #070d16; color: white; font-family: 'Nunito', sans-serif; font-weight: 700;
+}
+.btn {
+ width: 100%; padding: 14px; border: none; border-radius: 12px;
+ background: linear-gradient(135deg, var(--blue), #4338ca);
+ color: white; font-weight: 900; font-size: 16px; font-family: 'Nunito', sans-serif;
+ cursor: pointer; box-shadow: 0 5px 15px var(--blue-glow);
+ transition: 0.2s; margin-top: 10px;
+}
+.btn:active { transform: translateY(2px); box-shadow: 0 2px 5px var(--blue-glow); }
+.btn.green { background: linear-gradient(135deg, var(--green), #047857); box-shadow: 0 5px 15px var(--green-glow); }
+.btn:disabled { opacity: 0.6; pointer-events: none; }
+
+.option-btn {
+ width: 100%; padding: 12px; margin-bottom: 8px; border-radius: 10px;
+ border: 1px solid var(--border); background: #1e293b; color: white;
+ font-weight: 700; text-align: left; cursor: pointer; transition: 0.2s; font-size: 13px;
+}
+.option-btn.correct { background: var(--green); border-color: #fff; box-shadow: 0 0 15px var(--green-glow); }
+.option-btn.wrong { background: var(--red); border-color: #fff; box-shadow: 0 0 15px rgba(239, 68, 68, 0.5); }
+
+/* Carta de Evento personalizada */
+.event-modal-card {
+  background: linear-gradient(160deg, #1a2744 0%, #0f1a2e 100%);
+  border: 1px solid #3b4d6b;
+  border-radius: 24px;
+  width: 100%; max-width: 340px;
+  padding: 32px 28px 28px;
+  text-align: center;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.7), 0 0 40px #eab30833;
+}
+.event-star {
+  font-size: 52px;
+  margin-bottom: 8px;
+  filter: drop-shadow(0 4px 12px #eab30888);
+  animation: float 2.5s ease-in-out infinite;
+}
+.event-title {
+  font-family: 'Teko', sans-serif;
+  font-size: 36px;
+  letter-spacing: 2px;
+  color: #eab308;
+  margin: 0 0 16px;
+  text-shadow: 0 2px 8px #eab30855;
+}
+.event-text {
+  color: #cbd5e1;
+  font-size: 15px;
+  line-height: 1.5;
+  margin-bottom: 24px;
+  text-align: center;
+}
+.btn-event {
+  width: 100%;
+  padding: 14px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(135deg, #eab308, #ca8a04);
+  color: #1a1200;
+  font-weight: 900;
+  font-size: 17px;
+  font-family: 'Nunito', sans-serif;
+  cursor: pointer;
+  box-shadow: 0 6px 20px #eab30866;
+  transition: 0.2s;
+}
+.btn-event:active {
+  transform: translateY(2px);
+  box-shadow: 0 2px 8px #eab30866;
+}
+
+@keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-10px); } }
+@keyframes pulse { 0% { box-shadow: 0 0 30px #a855f766; } 100% { box-shadow: 0 0 60px #a855f7aa; } }
+@keyframes bounce { 0% { transform: translate(-50%, -100%) scale(1); } 100% { transform: translate(-50%, -130%) scale(1.1); } }
+.confetti { position: absolute; width: 10px; height: 10px; background: #fff; z-index: 200; animation: fall 3s linear forwards; }
+@keyframes fall { to { transform: translateY(100vh) rotate(720deg); opacity: 0; } }
+</style>
+</head>
+<body>
+
+<div id="app">
+ <div id="lobby-screen" class="overlay active">
+  <div class="modal-card">
+   <div class="m-icon">🌐</div>
+   <h2>CORRIDA CELULAR ONLINE</h2>
+   <p style="text-align:center;">Jogue em tempo real com seus amigos à distância!</p>
+   <input type="text" id="room-code-input" placeholder="Código da Sala (ex: BIODELA)" style="text-transform:uppercase;" maxlength="12" autocomplete="off">
+   <input type="text" id="player-name-input" placeholder="Seu Nome no Jogo" maxlength="16" autocomplete="off">
+   <button class="btn" id="btn-join" onclick="joinRoom()">🔗 ENTRAR NA SALA</button>
+   <button class="btn green" id="btn-create" onclick="createRoom()" style="margin-top:6px;">➕ CRIAR NOVA SALA</button>
+   <p id="lobby-error" style="display:none; color:#ef4444; font-size:13px; text-align:center; margin-top:12px; margin-bottom:0;"></p>
+  </div>
+ </div>
+
+ <div class="hud">
+  <div class="hud-box player-info">
+   <div class="avatar" id="hud-avatar">P1</div>
+   <div>
+    <div class="p-name" id="hud-name">Conectando...</div>
+    <div class="p-phase" id="hud-phase">Fase: G1</div>
+   </div>
+  </div>
+  <div class="hud-box">
+   <div class="hud-title">ETAPAS CONCLUÍDAS</div>
+   <div class="progress-text"><span id="hud-prog">1</span>/32</div>
+  </div>
+  <div class="hud-box dice-area" id="dice-btn" onclick="rollDiceOnline()">
+   <div class="hud-title">ROLAR DADO</div>
+   <div class="dice-icon" id="dice-display">🎲</div>
+   <div class="dice-result-text" id="dice-sub">Aguardando...</div>
+  </div>
+ </div>
+
+ <div class="board-container" id="board">
+  <div class="ring outer"></div>
+  <div class="ring"></div>
+  <div class="nucleus">
+   <div class="nucleus-title">NÚCLEO CENTRAL</div>
+   <div class="dna">🧬</div>
+  </div>
+ </div>
+
+ <div class="ranking-area" id="ranking-area"></div>
+
+ <div id="game-modal" class="overlay" style="display: none;">
+  <div class="modal-card">
+   <div class="m-icon" id="m-icon">💡</div>
+   <h2 id="m-title">DESAFIO</h2>
+   <p id="m-desc">Texto da pergunta ou evento...</p>
+   <div id="m-options"></div>
+   <button class="btn" id="m-close" style="display: none;">Continuar</button>
+  </div>
+ </div>
+
+ <div id="event-modal" class="overlay" style="display: none;">
+  <div class="event-modal-card">
+   <div class="event-star">⭐</div>
+   <h2 class="event-title">CARTA DE EVENTO</h2>
+   <p class="event-text" id="event-text">Texto do evento...</p>
+   <button class="btn-event" id="event-apply-btn">Aplicar</button>
+  </div>
+ </div>
+
+ <div id="win-screen" class="overlay" style="display: none;">
+  <div class="modal-card">
+   <div class="m-icon">🏆</div>
+   <h2>VENCEDOR!</h2>
+   <p id="win-text" style="text-align:center;">O jogador X venceu a corrida celular!</p>
+   <button class="btn green" onclick="location.reload()">🔄 Sair da Sala</button>
+  </div>
+ </div>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+import { getDatabase, ref, set, get, child, onValue, update } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+const firebaseConfig = {
+  databaseURL: "https://corrida-celular-default-rtdb.firebaseio.com/"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getDatabase(app);
+
+const boardData = [
+ ["Início", "green", "G1", "🏁"], ["Prófase", "blue", "Mitose", "M"], ["Desafio", "orange", "Pergunta", "💡"], ["Evento", "yellow", "Surpresa", "⭐"], ["Anáfase", "blue", "Mitose", "M"], ["Desafio", "orange", "Pergunta", "💡"], ["Telófase", "blue", "Mitose", "M"], ["Citocinese", "blue", "Divisão", "C"],
+ ["Prófase I", "purple", "Meiose", "I"], ["Desafio", "orange", "Pergunta", "💡"], ["Evento", "yellow", "Surpresa", "⭐"], ["Anáfase I", "purple", "Meiose", "I"], ["Desafio", "orange", "Pergunta", "💡"], ["Telófase I", "purple", "Meiose", "I"], ["Prófase II", "purple", "Meiose", "II"], ["Metáfase II", "purple", "Meiose", "II"],
+ ["Desafio", "orange", "Pergunta", "💡"], ["Evento", "yellow", "Surpresa", "⭐"], ["Telófase II", "purple", "Meiose", "II"], ["Desafio", "orange", "Pergunta", "💡"], ["Prófase", "blue", "Mitose", "M"], ["Desafio", "orange", "Pergunta", "💡"], ["Anáfase", "blue", "Mitose", "M"], ["Evento", "yellow", "Surpresa", "⭐"],
+ ["Citocinese", "blue", "Divisão", "C"], ["Desafio", "orange", "Pergunta", "💡"], ["Prófase I", "purple", "Meiose", "I"], ["Desafio", "orange", "Pergunta", "💡"], ["Desafio", "orange", "Pergunta", "💡"], ["Anáfase II", "purple", "Meiose", "II"], ["Evento", "yellow", "Surpresa", "⭐"], ["Fim", "green", "Concluído", "🏆"]
+];
+
+const events = [
+ ["Crossing-over concluído! A variabilidade genética aumentou na Prófase I. Avance 3 casas.", 3], 
+ ["Fuso mitótico quebrado! Os microtúbulos falharam em puxar os cromossomos. Volte 2 casas.", -2], 
+ ["Mutação benéfica de adaptação celular! Avance 2 casas.", 2],
+ ["Erro irreversível no DNA! O ciclo foi interrompido por apoptose. Volte 1 casa.", -1], 
+ ["Fagocitose bem-sucedida! A célula obteve nutrientes extras. Avance 2 casas.", 2], 
+ ["Erro de não-disjunção na meiose! Os cromossomos homólogos não se separaram direito. Volte 2 casas.", -2]
+];
+
+const questions = [
+ {
+  q: "Verdadeiro ou falso: A mitose produz duas células-filhas geneticamente semelhantes à célula-mãe.",
+  op: ["Verdadeiro", "Falso"],
+  ans: 0,
+  exp: "<b>Explicação:</b> Correto! A mitose gera duas cópias idênticas, fundamentais para o crescimento e regeneração tecidual."
+ },
+ {
+  q: "Verdadeiro ou falso: A mitose é responsável pela formação dos gametas humanos.",
+  op: ["Falso", "Verdadeiro"],
+  ans: 0,
+  exp: "<b>Explicação:</b> Incorreto. Gametas são formados por <b>meiose</b> para reduzir a carga cromossômica."
+ },
+ {
+  q: "Qual é a principal função da mitose em organismos multicelulares?",
+  op: ["Crescimento, renovação e reparação de tecidos", "Produção e diferenciação de gametas sexuais"],
+  ans: 0,
+  exp: "<b>Explicação:</b> Permite o crescimento e substituição de células danificadas."
+ },
+ {
+  q: "Em qual fase os cromossomos atingem o máximo grau de compactação e alinham no equador?",
+  op: ["Metáfase", "Prófase"],
+  ans: 0,
+  exp: "<b>Explicação:</b> Na <b>metáfase</b> os cromossomos alinham perfeitamente no centro."
+ },
+ {
+  q: "Verdadeiro ou falso: Na anáfase da mitose, as cromátides-irmãs se separam para polos opostos.",
+  op: ["Verdadeiro", "Falso"],
+  ans: 0,
+  exp: "<b>Explicação:</b> Correto! As cópias idênticas do DNA são puxadas para direções opostas."
+ },
+ {
+  q: "O que acontece durante o crossing-over (permutação) na meiose?",
+  op: ["Troca de fragmentos entre cromossomos homólogos", "Duplicação completa das fitas de DNA"],
+  ans: 0,
+  exp: "<b>Explicação:</b> O crossing-over ocorre na Prófase I gerando imensa variabilidade genética."
+ },
+ {
+  q: "Qual organela celular é a principal responsável pela síntese de proteínas?",
+  op: ["Ribossomo", "Lisossomo"],
+  ans: 0,
+  exp: "<b>Explicação:</b> Os ribossomos traduzem o RNA mensageiro em cadeias proteicas."
+ },
+ {
+  q: "Qual organela realiza a fotossíntese convertendo luz solar em energia química?",
+  op: ["Cloroplasto", "Mitocôndria"],
+  ans: 0,
+  exp: "<b>Explicação:</b> O cloroplasto contém clorofila essencial nas células vegetais."
+ }
+];
+
+const prendasBiologicas = [
+ "<b>Prenda: Fuso Mitótico Quebrado!</b> Fique equilibrado em um pé só, como um cromossomo na metáfase, até a próxima rodada!",
+ "<b>Prenda: Mitocôndria Descarregada!</b> Faça 10 polichinelos rápidos para 'gerar ATP' para o grupo!",
+ "<b>Prenda: Crossing-over Confuso!</b> Cruze braços e pernas em 'X' e pule imitando um cromossomo por 10 segundos!",
+ "<b>Prenda: Fagocitose Forçada!</b> Vá à cozinha e beba um copo de água inteiro sem pausas!"
+];
+
+const colors = ["#0ea5e9", "#f97316", "#22c55e", "#8b5cf6", "#eab308", "#ef4444"];
+let currentRoom = null;
+let myPlayerId = null;
+let gameState = null;
+let isProcessing = false;
+let lastDiceResult = null; // guarda o último valor do dado para mostrar por mais tempo
+
+const dom = id => document.getElementById(id);
+
+function showLobbyError(msg) {
+  const el = dom("lobby-error");
+  el.style.display = "block";
+  el.innerText = msg;
+}
+
+function clearLobbyError() {
+  const el = dom("lobby-error");
+  el.style.display = "none";
+  el.innerText = "";
+}
+
+function setLobbyButtonsDisabled(disabled) {
+  dom("btn-join").disabled = disabled;
+  dom("btn-create").disabled = disabled;
+}
+
+function friendlyFirebaseError(err) {
+  const code = err?.code || "";
+  const msg = err?.message || String(err);
+  if (code.includes("PERMISSION_DENIED") || msg.includes("PERMISSION_DENIED") || msg.includes("permission_denied")) {
+    return "Erro de permissão no Firebase. Abra o Console do Firebase → Realtime Database → Rules e coloque .read e .write como true (modo teste).";
+  }
+  if (code.includes("NETWORK") || msg.toLowerCase().includes("network")) {
+    return "Erro de rede. Verifique sua conexão com a internet.";
+  }
+  return "Erro: " + (msg || "desconhecido. Abra o Console do navegador (F12) para mais detalhes.");
+}
+
+function getSortedPlayers() {
+  if (!gameState || !gameState.players) return [];
+  return Object.values(gameState.players).sort((a, b) => a.id - b.id);
+}
+
+function getActivePlayer() {
+  const players = getSortedPlayers();
+  if (players.length === 0) return null;
+  const turnIdx = (gameState.turnIndex || 0) % players.length;
+  return players[turnIdx];
+}
+
+function isMyTurn() {
+  const active = getActivePlayer();
+  return active && myPlayerId === `p${active.id}` && !gameState.winner;
+}
+
+window.createRoom = async () => {
+  clearLobbyError();
+  const code = dom("room-code-input").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const name = dom("player-name-input").value.trim();
+  if (!code || !name) {
+    showLobbyError("Preencha o código da sala e seu nome!");
+    return;
+  }
+  if (code.length < 3) {
+    showLobbyError("Código da sala deve ter pelo menos 3 caracteres.");
+    return;
+  }
+
+  setLobbyButtonsDisabled(true);
+  try {
+    const roomRef = child(ref(db), `salas/${code}`);
+    const snapshot = await get(roomRef);
+    if (snapshot.exists()) {
+      showLobbyError("Esta sala já existe! Escolha outro código ou entre nela.");
+      setLobbyButtonsDisabled(false);
+      return;
+    }
+
+    const initialData = {
+      host: name,
+      turnIndex: 0,
+      winner: null,
+      players: {
+        p0: { id: 0, name: name, color: colors[0], pos: 1, acertos: 0, erros: 0 }
+      }
+    };
+
+    await set(roomRef, initialData);
+    currentRoom = code;
+    myPlayerId = "p0";
+    initGameListener();
+  } catch (err) {
+    console.error("createRoom error:", err);
+    showLobbyError(friendlyFirebaseError(err));
+    setLobbyButtonsDisabled(false);
+  }
+};
+
+window.joinRoom = async () => {
+  clearLobbyError();
+  const code = dom("room-code-input").value.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const name = dom("player-name-input").value.trim();
+  if (!code || !name) {
+    showLobbyError("Preencha o código da sala e seu nome!");
+    return;
+  }
+
+  setLobbyButtonsDisabled(true);
+  try {
+    const roomRef = child(ref(db), `salas/${code}`);
+    const snapshot = await get(roomRef);
+    if (!snapshot.exists()) {
+      showLobbyError("Sala não encontrada! Verifique o código digitado.");
+      setLobbyButtonsDisabled(false);
+      return;
+    }
+
+    const data = snapshot.val();
+    const players = data.players || {};
+    const playersCount = Object.keys(players).length;
+    if (playersCount >= 6) {
+      showLobbyError("A sala já está lotada (máximo 6 jogadores)!");
+      setLobbyButtonsDisabled(false);
+      return;
+    }
+
+    const nameExists = Object.values(players).some(p => p.name?.toLowerCase() === name.toLowerCase());
+    if (nameExists) {
+      showLobbyError("Já existe um jogador com esse nome na sala. Escolha outro.");
+      setLobbyButtonsDisabled(false);
+      return;
+    }
+
+    const newKey = `p${playersCount}`;
+    const newPlayer = { id: playersCount, name: name, color: colors[playersCount], pos: 1, acertos: 0, erros: 0 };
+    
+    await update(roomRef, { [`players/${newKey}`]: newPlayer });
+    currentRoom = code;
+    myPlayerId = newKey;
+    initGameListener();
+  } catch (err) {
+    console.error("joinRoom error:", err);
+    showLobbyError(friendlyFirebaseError(err));
+    setLobbyButtonsDisabled(false);
+  }
+};
+
+function initGameListener() {
+  dom("lobby-screen").classList.remove("active");
+  setTimeout(() => { dom("lobby-screen").style.display = "none"; }, 300);
+
+  const roomRef = ref(db, `salas/${currentRoom}`);
+  onValue(roomRef, (snapshot) => {
+    if (!snapshot.exists()) {
+      alert("A sala foi removida ou não existe mais.");
+      location.reload();
+      return;
+    }
+    gameState = snapshot.val();
+    updateUI();
+  }, (err) => {
+    console.error("Listener error:", err);
+    alert(friendlyFirebaseError(err));
+  });
+}
+
+function updateUI() {
+  if (!gameState || !gameState.players) return;
+  const playersArr = getSortedPlayers();
+  if (playersArr.length === 0) return;
+
+  const activePlayer = getActivePlayer();
+  if (!activePlayer) return;
+
+  // HUD mostra o jogador da vez
+  dom("hud-avatar").style.backgroundColor = activePlayer.color;
+  dom("hud-avatar").innerText = `P${activePlayer.id + 1}`;
+  dom("hud-name").innerText = activePlayer.name;
+  dom("hud-name").style.color = activePlayer.color;
+  
+  const pos = Math.min(Math.max(activePlayer.pos || 1, 1), 32);
+  const currentTile = boardData[pos - 1];
+  dom("hud-phase").innerText = currentTile ? currentTile[0] : "—";
+  dom("hud-prog").innerText = pos;
+
+  // Ranking
+  const rArea = dom("ranking-area");
+  rArea.innerHTML = "";
+  const sorted = [...playersArr].sort((a, b) => (b.acertos || 0) - (a.acertos || 0));
+  sorted.forEach(p => {
+    rArea.innerHTML += `
+      <div class="rank-card">
+        <div class="rank-color" style="background: ${p.color}; box-shadow: 0 0 8px ${p.color};"></div>
+        <div class="rank-info">
+          <div class="rank-name" style="color: ${p.color}">${p.name}</div>
+          <div class="rank-stats"><span class="stat-ok">✅ ${p.acertos || 0}</span><span class="stat-err">❌ ${p.erros || 0}</span></div>
+        </div>
+      </div>
+    `;
+  });
+
+  renderBoardOnline(playersArr, activePlayer.id);
+
+  // Controle do botão de dado
+  if (isMyTurn() && !isProcessing) {
+    dom("dice-btn").classList.remove("disabled");
+    if (lastDiceResult !== null) {
+      // Mantém o resultado do último dado visível
+      dom("dice-sub").innerText = `Tirou ${lastDiceResult}!`;
+    } else {
+      dom("dice-sub").innerText = "Sua vez! Toque";
+    }
+  } else {
+    dom("dice-btn").classList.add("disabled");
+    if (gameState.winner) {
+      dom("dice-sub").innerText = "Fim de jogo";
+    } else if (isProcessing && isMyTurn()) {
+      dom("dice-sub").innerText = lastDiceResult !== null ? `Tirou ${lastDiceResult}!` : "Processando...";
+    } else {
+      dom("dice-sub").innerText = `Vez de ${activePlayer.name}`;
+    }
+  }
+
+  if (gameState.winner) {
+    dom("win-screen").style.display = "flex";
+    setTimeout(() => dom("win-screen").classList.add("active"), 10);
+    dom("win-text").innerText = `${gameState.winner} venceu a corrida celular online!`;
+  }
+}
+
+function getTilePositions() {
+  const pos = [];
+  const step = 76 / 8;
+  for (let i = 0; i <= 8; i++) pos.push({ x: 88 - (i * step), y: 88 });
+  for (let i = 1; i <= 7; i++) pos.push({ x: 12, y: 88 - (i * step) });
+  for (let i = 0; i <= 8; i++) pos.push({ x: 12 + (i * step), y: 12 });
+  for (let i = 1; i <= 7; i++) pos.push({ x: 88, y: 12 + (i * step) });
+  return pos;
+}
+
+function renderBoardOnline(playersArr, activeId) {
+  const board = dom("board");
+  board.querySelectorAll('.tile, .token').forEach(e => e.remove());
+  const pos = getTilePositions();
+  
+  boardData.forEach((t, i) => {
+    const el = document.createElement("div");
+    el.className = `tile ${t[1]}`;
+    el.style.left = `${pos[i].x}%`;
+    el.style.top = `${pos[i].y}%`;
+    el.innerHTML = `<div class="num">${i + 1}</div><div class="icon">${t[3]}</div><div class="subtitle">${t[0]}</div>`;
+    board.appendChild(el);
+  });
+
+  playersArr.forEach((p) => {
+    const el = document.createElement("div");
+    el.className = `token ${p.id === activeId ? 'active' : ''}`;
+    el.style.backgroundColor = p.color;
+    el.style.borderColor = p.id === activeId ? '#fff' : '#ffffff88';
+    const pPos = Math.min(Math.max(p.pos || 1, 1), 32);
+    const offset = (p.id - (playersArr.length - 1) / 2) * 4; 
+    el.style.left = `calc(${pos[pPos - 1].x}% + ${offset}px)`;
+    el.style.top = `calc(${pos[pPos - 1].y}% + ${offset}px)`;
+    el.innerText = `P${p.id + 1}`;
+    board.appendChild(el);
+  });
+}
+
+// Aguarda um tempo para o jogador ver o resultado do dado
+function delay(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+window.rollDiceOnline = async () => {
+  if (isProcessing || !gameState || gameState.winner) return;
+  if (!isMyTurn()) return;
+
+  isProcessing = true;
+  lastDiceResult = null;
+  dom("dice-btn").classList.add("disabled");
+  
+  try {
+    // Sorteia o dado
+    const d = Math.floor(Math.random() * 6) + 1;
+    lastDiceResult = d;
+    dom("dice-display").innerText = ["⚀","⚁","⚂","⚃","⚄","⚅"][d - 1];
+    dom("dice-sub").innerText = `Tirou ${d}!`;
+
+    // Espera 1.4 segundos para o jogador ver o resultado
+    await delay(1400);
+
+    // Lê o estado mais recente (pode ter mudado)
+    if (!gameState || gameState.winner) {
+      isProcessing = false;
+      return;
+    }
+
+    const playersArr = getSortedPlayers();
+    const activeP = getActivePlayer();
+    if (!activeP || myPlayerId !== `p${activeP.id}`) {
+      isProcessing = false;
+      updateUI();
+      return;
+    }
+
+    // Cria cópia limpa do jogador
+    const playerCopy = {
+      id: activeP.id,
+      name: activeP.name,
+      color: activeP.color,
+      pos: activeP.pos || 1,
+      acertos: activeP.acertos || 0,
+      erros: activeP.erros || 0
+    };
+
+    // Aplica o movimento do dado
+    playerCopy.pos = playerCopy.pos + d;
+
+    // Chegou ao fim?
+    if (playerCopy.pos >= 32) {
+      playerCopy.pos = 32;
+      await update(ref(db, `salas/${currentRoom}`), {
+        [`players/p${playerCopy.id}`]: playerCopy,
+        winner: playerCopy.name
+      });
+      isProcessing = false;
+      return;
+    }
+
+    const tile = boardData[playerCopy.pos - 1];
+
+    if (tile[1] === 'yellow') {
+      // Evento surpresa — modal personalizado
+      const ev = events[Math.floor(Math.random() * events.length)];
+      playerCopy.pos = Math.max(1, Math.min(32, playerCopy.pos + ev[1]));
+      showEventCard(ev[0], playerCopy);
+    } else if (tile[1] === 'orange') {
+      // Desafio (pergunta) - NÃO passa a vez ainda
+      triggerQuestionOnline(playerCopy);
+    } else {
+      // Casa normal
+      await finishTurn(playerCopy);
+    }
+  } catch (err) {
+    console.error("rollDice error:", err);
+    alert(friendlyFirebaseError(err));
+    isProcessing = false;
+    lastDiceResult = null;
+    updateUI();
+  }
+};
+
+function showEventCard(eventText, playerCopy) {
+  dom("event-text").innerText = eventText;
+  dom("event-modal").style.display = "flex";
+  setTimeout(() => dom("event-modal").classList.add("active"), 10);
+
+  const btn = dom("event-apply-btn");
+  // Remove listeners anteriores para evitar múltiplos cliques
+  const newBtn = btn.cloneNode(true);
+  btn.parentNode.replaceChild(newBtn, btn);
+
+  newBtn.onclick = async () => {
+    dom("event-modal").classList.remove("active");
+    setTimeout(() => dom("event-modal").style.display = "none", 300);
+    try {
+      if (playerCopy.pos >= 32) {
+        playerCopy.pos = 32;
+        await update(ref(db, `salas/${currentRoom}`), {
+          [`players/p${playerCopy.id}`]: playerCopy,
+          winner: playerCopy.name
+        });
+        isProcessing = false;
+      } else {
+        await finishTurn(playerCopy);
+      }
+    } catch (err) {
+      console.error(err);
+      alert(friendlyFirebaseError(err));
+      isProcessing = false;
+      lastDiceResult = null;
+      updateUI();
+    }
+  };
+}
+
+function triggerQuestionOnline(playerCopy) {
+  const item = questions[Math.floor(Math.random() * questions.length)];
+  dom("game-modal").style.display = "flex";
+  setTimeout(() => dom("game-modal").classList.add("active"), 10);
+  dom("m-icon").innerText = "💡";
+  dom("m-title").innerText = "DESAFIO ONLINE";
+  dom("m-desc").innerHTML = `<b>${playerCopy.name} caiu no desafio:</b><br><br>${item.q}`;
+  dom("m-options").innerHTML = "";
+  dom("m-close").style.display = "none";
+
+  let options = item.op.map((text, idx) => ({ t: text, ok: idx === item.ans }));
+  // Embaralha as opções
+  options.sort(() => Math.random() - 0.5);
+
+  options.forEach(a => {
+    const btn = document.createElement("button");
+    btn.className = "option-btn";
+    btn.innerText = a.t;
+    btn.onclick = () => {
+      // Desabilita todos os botões
+      document.querySelectorAll(".option-btn").forEach(b => b.disabled = true);
+
+      if (a.ok) {
+        btn.classList.add("correct");
+        playerCopy.acertos = (playerCopy.acertos || 0) + 1;
+        playerCopy.pos = Math.min(32, playerCopy.pos + 2);
+        dom("m-desc").innerHTML = `✅ <b>Correto!</b><br>${item.exp}<br><span style="color:#22c55e;">+2 casas!</span>`;
+      } else {
+        btn.classList.add("wrong");
+        playerCopy.erros = (playerCopy.erros || 0) + 1;
+        playerCopy.pos = Math.max(1, playerCopy.pos - 2);
+        const prenda = prendasBiologicas[Math.floor(Math.random() * prendasBiologicas.length)];
+        dom("m-desc").innerHTML = `❌ <b>Incorreto!</b><br>${item.exp}<br><br>${prenda}<br><span style="color:#ef4444;">-2 casas!</span>`;
+      }
+      
+      // Mostra botão Continuar
+      dom("m-close").style.display = "block";
+      dom("m-close").onclick = async () => {
+        dom("game-modal").classList.remove("active");
+        setTimeout(() => dom("game-modal").style.display = "none", 300);
+        try {
+          // Se acertou e chegou ao fim
+          if (playerCopy.pos >= 32) {
+            playerCopy.pos = 32;
+            await update(ref(db, `salas/${currentRoom}`), {
+              [`players/p${playerCopy.id}`]: playerCopy,
+              winner: playerCopy.name
+            });
+            isProcessing = false;
+          } else {
+            await finishTurn(playerCopy);
+          }
+        } catch (err) {
+          console.error(err);
+          alert(friendlyFirebaseError(err));
+          isProcessing = false;
+          lastDiceResult = null;
+          updateUI();
+        }
+      };
+    };
+    dom("m-options").appendChild(btn);
+  });
+}
+
+async function finishTurn(playerCopy) {
+  // Atualiza o jogador e avança o turno
+  const updates = {
+    [`players/p${playerCopy.id}`]: playerCopy,
+    turnIndex: (gameState.turnIndex || 0) + 1
+  };
+  await update(ref(db, `salas/${currentRoom}`), updates);
+  
+  // Limpa o resultado do dado depois de um tempo
+  setTimeout(() => {
+    lastDiceResult = null;
+  }, 2500);
+  
+  isProcessing = false;
+}
+</script>
+</body>
+</html>
